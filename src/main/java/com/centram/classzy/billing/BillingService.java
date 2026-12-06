@@ -27,11 +27,11 @@ public class BillingService {
 
     public record Input(@NotNull Long institutionId, @NotNull BigDecimal amount, @NotNull LocalDate paidOn,
                         PlanType planType, @Size(max = 20) String method, @Size(max = 100) String reference,
-                        @Size(max = 300) String note) {
+                        @Size(max = 300) String note, @Size(max = 40) String invoiceNo, LocalDate invoiceDate) {
     }
 
     public record Row(Long id, Long institutionId, String institutionName, BigDecimal amount, LocalDate paidOn,
-                      PlanType planType, String method, String reference, String note) {
+                      PlanType planType, String method, String reference, String note, String invoiceNo, LocalDate invoiceDate) {
     }
 
     public record Month(String month, String label, BigDecimal revenue, BigDecimal cumulative) {
@@ -67,6 +67,13 @@ public class BillingService {
         if (in.amount().scale() > 2) errors.put("amount", "can have at most 2 decimal places");
         if (in.amount().compareTo(new BigDecimal("999999999.99")) > 0) errors.put("amount", "is too large");
         if (in.paidOn().isAfter(LocalDate.now())) errors.put("paidOn", "can't be in the future");
+        String invoiceNo = blank(in.invoiceNo());
+        if (invoiceNo == null) errors.put("invoiceNo", "is required");
+        if (in.invoiceDate() == null) errors.put("invoiceDate", "is required");
+        else {
+            if (in.invoiceDate().isAfter(LocalDate.now())) errors.put("invoiceDate", "can't be in the future");
+            else if (in.invoiceDate().isAfter(in.paidOn())) errors.put("invoiceDate", "can't be after the payment date");
+        }
         if (!errors.isEmpty()) throw new FieldErrorsException(errors);
 
         var p = new Payment();
@@ -77,6 +84,8 @@ public class BillingService {
         p.setMethod(in.method() == null || in.method().isBlank() ? "BANK_TRANSFER" : in.method().trim().toUpperCase(Locale.ROOT));
         p.setReference(blank(in.reference()));
         p.setNote(blank(in.note()));
+        p.setInvoiceNo(invoiceNo);
+        p.setInvoiceDate(in.invoiceDate());
         p = payments.save(p);
         audit.record("PAYMENT_RECEIVED", "PAYMENT", p.getId(), inst.getId(),
                 "₹" + in.amount().stripTrailingZeros().toPlainString() + " received from " + inst.getName());
@@ -132,7 +141,7 @@ public class BillingService {
 
     private static Row toRow(Payment p, Map<Long, String> names) {
         return new Row(p.getId(), p.getInstitutionId(), names.getOrDefault(p.getInstitutionId(), "—"), p.getAmount(),
-                p.getPaidOn(), p.getPlanType(), p.getMethod(), p.getReference(), p.getNote());
+                p.getPaidOn(), p.getPlanType(), p.getMethod(), p.getReference(), p.getNote(), p.getInvoiceNo(), p.getInvoiceDate());
     }
 
     private static String blank(String s) {

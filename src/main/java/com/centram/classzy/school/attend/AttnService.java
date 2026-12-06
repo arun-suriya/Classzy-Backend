@@ -72,14 +72,7 @@ public class AttnService {
         return p.isEmpty() ? new Policy(75, true, false, true) : p.get(0);
     }
 
-    private Set<DayOfWeek> workingDays() {
-        Set<DayOfWeek> s = new HashSet<>();
-        for (String d : jdbc.queryForList("select day_of_week from institution_working_days where institution_id = ?", String.class, inst())) {
-            try { s.add(DayOfWeek.valueOf(d.trim().toUpperCase(Locale.ROOT))); } catch (IllegalArgumentException ignored) { /* unknown name */ }
-        }
-        if (s.isEmpty()) s.addAll(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY));
-        return s;
-    }
+    private com.centram.classzy.common.WorkCalendar.Week workingDays() { return com.centram.classzy.common.WorkCalendar.load(jdbc, inst()); }
 
     /** Holiday events by date → title, for a date range. */
     private Map<LocalDate, String> holidays(LocalDate from, LocalDate to) {
@@ -91,9 +84,9 @@ public class AttnService {
         return out;
     }
 
-    private String offReason(LocalDate d, Set<DayOfWeek> work, Map<LocalDate, String> hol) {
+    private String offReason(LocalDate d, com.centram.classzy.common.WorkCalendar.Week work, Map<LocalDate, String> hol) {
         if (hol.containsKey(d)) return "Holiday – " + hol.get(d);
-        if (!work.contains(d.getDayOfWeek())) return d.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " is not a school day";
+        if (!work.works(d)) return d.getDayOfWeek() == DayOfWeek.SATURDAY && work.days().contains(DayOfWeek.SATURDAY) ? "Saturday " + com.centram.classzy.common.WorkCalendar.weekOfMonth(d) + " is not a school day" : d.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " is not a school day";
         return null;
     }
     private DayInfo dayInfo(LocalDate d) { String r = offReason(d, workingDays(), holidays(d, d)); return new DayInfo(d.toString(), r == null, r); }
@@ -302,7 +295,7 @@ public class AttnService {
         switch (act) {
             case "APPROVE" -> {
                 if (!"PENDING".equals(l.status())) throw ApiException.conflict("Only pending requests can be approved.");
-                Set<DayOfWeek> work = workingDays(); Map<LocalDate, String> hol = holidays(l.from(), l.to());
+                com.centram.classzy.common.WorkCalendar.Week work = workingDays(); Map<LocalDate, String> hol = holidays(l.from(), l.to());
                 int written = 0;
                 for (LocalDate d = l.from(); !d.isAfter(l.to()); d = d.plusDays(1)) {
                     if (offReason(d, work, hol) != null) continue;
@@ -383,7 +376,7 @@ public class AttnService {
         LocalDate from = ym.atDay(1), to = ym.atEndOfMonth();
         Map<LocalDate, String> marks = new HashMap<>();
         jdbc.query("select att_date, status from school_att_marks where student_id = ? and att_date between ? and ?", (rs) -> { marks.put(rs.getDate(1).toLocalDate(), rs.getString(2)); }, studentId, Date.valueOf(from), Date.valueOf(to));
-        Set<DayOfWeek> work = workingDays(); Map<LocalDate, String> hol = holidays(from, to);
+        com.centram.classzy.common.WorkCalendar.Week work = workingDays(); Map<LocalDate, String> hol = holidays(from, to);
         List<CalDay> days = new ArrayList<>();
         long p = 0, a = 0, l = 0, v = 0;
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {

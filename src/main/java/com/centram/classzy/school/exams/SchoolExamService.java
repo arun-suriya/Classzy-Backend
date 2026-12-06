@@ -221,11 +221,9 @@ public class SchoolExamService {
         int minutes = b.minutes() == null ? 120 : b.minutes();
         if (minutes < 15 || minutes > 480 || start.plusMinutes(minutes).isBefore(start)) throw new FieldErrorsException(Map.of("minutes", "Use 15 to 480 minutes, ending before midnight."));
         LocalTime end = start.plusMinutes(minutes);
-        Set<DayOfWeek> work = new HashSet<>();
-        jdbc.query("select day_of_week from institution_working_days where institution_id = ?", (rs) -> { try { work.add(DayOfWeek.valueOf(rs.getString(1).toUpperCase())); } catch (IllegalArgumentException ignored) { /* unknown day */ } }, inst());
-        if (work.isEmpty()) work.addAll(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY));
+        com.centram.classzy.common.WorkCalendar.Week work = com.centram.classzy.common.WorkCalendar.load(jdbc, inst());
         List<LocalDate> days = new ArrayList<>();
-        for (LocalDate d = LocalDate.parse(x.startDate()); !d.isAfter(LocalDate.parse(x.endDate())); d = d.plusDays(1)) if (work.contains(d.getDayOfWeek())) days.add(d);
+        for (LocalDate d = LocalDate.parse(x.startDate()); !d.isAfter(LocalDate.parse(x.endDate())); d = d.plusDays(1)) if (work.works(d)) days.add(d);
         List<Long> classIds = jdbc.query("select distinct s.school_class_id from school_exam_sections es join sections s on s.id = es.section_id where es.exam_id = ?", (rs, n) -> rs.getLong(1), examId);
         int created = 0, existing = 0;
         Map<String, String> short_ = new LinkedHashMap<>();

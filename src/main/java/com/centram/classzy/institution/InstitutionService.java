@@ -288,6 +288,10 @@ public class InstitutionService {
             require(e, "expectedStudents", in.expectedStudents() != null && in.expectedStudents() >= 1, "must be at least 1");
             require(e, "expectedTeachers", in.expectedTeachers() != null && in.expectedTeachers() >= 1, "must be at least 1");
             require(e, "workingDays", in.workingDays() != null && !in.workingDays().isEmpty(), "needs at least one day");
+            if (in.workingDays() != null && in.workingDays().contains(java.time.DayOfWeek.SATURDAY) && in.saturdayWeeks() != null
+                    && (in.saturdayWeeks().isEmpty() || in.saturdayWeeks().stream().anyMatch((w) -> w == null || w < 1 || w > 5))) {
+                e.put("saturdayWeeks", "choose which Saturdays are working days (1st to 5th)");
+            }
         }
         if (!e.isEmpty()) {
             throw new FieldErrorsException(e);
@@ -339,6 +343,10 @@ public class InstitutionService {
         if (in.modules() != null) i.getModules().addAll(in.modules());
         i.getWorkingDays().clear();
         if (in.workingDays() != null) i.getWorkingDays().addAll(in.workingDays());
+        // Keep the previous choice when the form doesn't send one, or when Saturday isn't a working day (so re-ticking Saturday later restores it).
+        if (in.saturdayWeeks() != null && !in.saturdayWeeks().isEmpty() && i.getWorkingDays().contains(java.time.DayOfWeek.SATURDAY)) {
+            i.setSaturdayWeeks(com.centram.classzy.common.WorkCalendar.toCsv(in.saturdayWeeks()));
+        }
     }
 
     public static Status statusOf(Institution i) {
@@ -371,7 +379,7 @@ public class InstitutionService {
                 i.getAltDesignation(), i.getAltEmail(), i.getAltPhoneCode(), i.getAltPhone(), i.getAddress(),
                 i.getCountry(), i.getState(), i.getCity(), i.getPinCode(), i.getAcademicStartMonth(),
                 i.getDateFormat(), i.getTimeZone(), i.getLanguage(), i.getGradingSystem(), i.getCurrency(),
-                new java.util.TreeSet<>(i.getWorkingDays()), i.getStartTime(), i.getEndTime(), i.getPlanType(),
+                new java.util.TreeSet<>(i.getWorkingDays()), com.centram.classzy.common.WorkCalendar.parseWeeks(i.getSaturdayWeeks()), i.getStartTime(), i.getEndTime(), i.getPlanType(),
                 i.getSubscriptionStart(), i.getSubscriptionEnd(), i.getExpectedStudents(), i.getExpectedTeachers(),
                 new java.util.TreeSet<>(i.getModules()),
                 images.existsFor(i.getId(), ImageKind.LOGO), images.existsFor(i.getId(), ImageKind.BANNER),

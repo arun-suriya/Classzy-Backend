@@ -107,6 +107,10 @@ public class Institution {
     @Enumerated(EnumType.STRING)
     private Set<DayOfWeek> workingDays = EnumSet.noneOf(DayOfWeek.class);
 
+    /** Comma list of the Saturdays (1st to 5th) that are working days; only used when SATURDAY is a working day. */
+    @Column(name = "saturday_weeks", nullable = false, length = 9)
+    private String saturdayWeeks = "1,2,3,4,5";
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
     @Column(nullable = false)
@@ -196,6 +200,8 @@ public class Institution {
     public void setExpectedTeachers(Integer v) { this.expectedTeachers = v; }
     public Set<ModuleCode> getModules() { return modules; }
     public Set<DayOfWeek> getWorkingDays() { return workingDays; }
+    public String getSaturdayWeeks() { return saturdayWeeks; }
+    public void setSaturdayWeeks(String v) { this.saturdayWeeks = v; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void touch() { this.updatedAt = Instant.now(); }

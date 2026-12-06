@@ -34,6 +34,10 @@ public class Payment {
     private String method = "BANK_TRANSFER";
     private String reference;
     private String note;
+    @Column(name = "invoice_no")
+    private String invoiceNo;
+    @Column(name = "invoice_date")
+    private LocalDate invoiceDate;
     private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
@@ -51,4 +55,8 @@ public class Payment {
     public void setReference(String v) { this.reference = v; }
     public String getNote() { return note; }
     public void setNote(String v) { this.note = v; }
+    public String getInvoiceNo() { return invoiceNo; }
+    public void setInvoiceNo(String v) { this.invoiceNo = v; }
+    public LocalDate getInvoiceDate() { return invoiceDate; }
+    public void setInvoiceDate(LocalDate v) { this.invoiceDate = v; }
 }

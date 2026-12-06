@@ -107,7 +107,7 @@ public class InvoiceService {
         String method = b == null || b.method() == null || b.method().isBlank() ? "BANK_TRANSFER" : b.method().trim().toUpperCase();
         if (!BillingSettings.METHODS.contains(method)) err.put("method", "Choose a valid payment method.");
         if (!err.isEmpty()) throw new FieldErrorsException(err);
-        var row = payments.record(new BillingService.Input(inv.institutionId(), inv.amount(), paidOn, null, method, b == null ? null : b.reference(), "Invoice " + inv.invoiceNo()));
+        var row = payments.record(new BillingService.Input(inv.institutionId(), inv.amount(), paidOn, null, method, b == null ? null : b.reference(), "Invoice " + inv.invoiceNo(), inv.invoiceNo(), LocalDate.parse(inv.issueDate())));
         jdbc.update("update invoices set paid_on = ?, payment_id = ? where id = ?", paidOn, row.id(), id);
         audit.record("INVOICE_PAID", "INVOICE", id, inv.institutionId(), "Invoice " + inv.invoiceNo() + " marked paid");
         return one(id);
