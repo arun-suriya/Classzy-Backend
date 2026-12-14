@@ -734,6 +734,9 @@ public class TchService {
         List<EventRow> out = new ArrayList<>(ev);
         out.addAll(jdbc.query("select id, name, start_date, end_date from timetable_holidays where institution_id = ? and active and start_date <= ? and end_date >= ? order by start_date",
                 (rs, n) -> new EventRow(-rs.getLong(1), rs.getString(2), day(rs.getDate(3)), day(rs.getDate(4)), null, null, "HOLIDAY"), inst(), Date.valueOf(ym.atEndOfMonth()), Date.valueOf(ym.atDay(1))));
+        // scheduled parent meetings of this teacher (Parent Meetings page)
+        out.addAll(jdbc.query("select m.id, st.full_name, m.meeting_date, m.start_time, m.place from tch_meetings m join students st on st.id = m.student_id where m.institution_id = ? and m.teacher_id = ? and m.status = 'SCHEDULED' and m.meeting_date between ? and ? order by m.meeting_date, m.start_time",
+                (rs, n) -> new EventRow(2_000_000_000L + rs.getLong(1), "Parent meeting – " + rs.getString(2), day(rs.getDate(3)), day(rs.getDate(3)), hm(rs.getTime(4)), rs.getString(5), "MEETING"), inst(), m.id(), Date.valueOf(ym.atDay(1)), Date.valueOf(ym.atEndOfMonth())));
         out.sort((x, y) -> x.date().compareTo(y.date()));
         return out;
     }

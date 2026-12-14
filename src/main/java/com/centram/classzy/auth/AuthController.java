@@ -56,7 +56,8 @@ public class AuthController {
             throw new ApiException(HttpStatus.FORBIDDEN, "This institution has been archived. Please contact the platform administrator.");
         }
         if (user.getRole() != com.centram.classzy.security.Role.SUPER_ADMIN && user.getRole() != com.centram.classzy.security.Role.INSTITUTION_ADMIN
-                && user.getRole() != com.centram.classzy.security.Role.TEACHER) {
+                && user.getRole() != com.centram.classzy.security.Role.TEACHER && user.getRole() != com.centram.classzy.security.Role.STUDENT
+                && user.getRole() != com.centram.classzy.security.Role.PARENT) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your account type does not have portal access yet.");
         }
         if (!users.withinValidity(user.getId())) {
